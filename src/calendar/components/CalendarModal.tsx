@@ -1,7 +1,9 @@
-import { useState, type ChangeEvent } from 'react';
+import { useMemo, useState, type ChangeEvent } from 'react';
 import Modal from 'react-modal';
-
 import DatePicker, {registerLocale} from "react-datepicker";
+
+import Swal from 'sweetalert2'
+import 'sweetalert2/dist/sweetalert2.min.css'
 
 import "react-datepicker/dist/react-datepicker.css";
 import { addHours, differenceInSeconds, milliseconds } from 'date-fns';
@@ -35,6 +37,7 @@ Modal.setAppElement('#root');
 export const CalendarModal = () => {
 
     const [openModal, setOpenModal] = useState<boolean>(true)
+    const [formSubmitted, setFormSubmitted] = useState<boolean>(false)
 
     const [formValues, setFormValues] = useState<FormValues>({
         title:'Diego',
@@ -43,6 +46,15 @@ export const CalendarModal = () => {
         end: addHours(new Date(),2)
     });
     
+    const titleClass = useMemo(() => {
+        if(!formSubmitted)return '';
+
+        return ( formValues.title.length > 0 )
+        ? ''
+        : 'is-invalid'
+
+    }, [formValues.title, formSubmitted])
+
     const onInputChanged = ({target}:ChangeEvent<HTMLInputElement | HTMLTextAreaElement>):void =>{
         setFormValues({
             ...formValues,
@@ -65,14 +77,14 @@ export const CalendarModal = () => {
 
     const onSubmit = (event:React.FormEvent<HTMLFormElement>)=>{
         event.preventDefault();
+        setFormSubmitted(true);
 
         const difference = differenceInSeconds( formValues.end, formValues.start )
 
         console.log(difference);
         
         if( isNaN(difference) || difference <=0 ) {
-            console.log('Error en fechas');
-            
+            Swal.fire('Fechas incorrectas', 'Revisar las fechas ingresadas', 'error');
             return;
         }
 
@@ -129,7 +141,7 @@ export const CalendarModal = () => {
                         <label>Titulo y notas</label>
                         <input
                             type="text"
-                            className="form-control"
+                            className={`form-control ${titleClass}`}
                             placeholder="Título del evento"
                             name="title"
                             autoComplete="off"
