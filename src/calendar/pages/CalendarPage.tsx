@@ -1,4 +1,4 @@
-import { Calendar, type View } from "react-big-calendar";
+import { Calendar, type EventPropGetter, type View } from "react-big-calendar";
 import 'react-big-calendar/lib/css/react-big-calendar.css'
 
 import { addHours } from "date-fns";
@@ -7,9 +7,23 @@ import { localizer} from "../../helpers/calendarLocalizer";
 import { getMessagesES } from "../../helpers/getMessages";
 import { CalendarEvent } from "../components/CalendarEvent";
 import { useState } from "react";
+import { CalendarModal } from "../components/CalendarModal";
 
+interface User {
+    _id: string;
+    name: string;
+}
 
-const events = [{
+interface CalendarEvent {
+    title: string;
+    notes: string;
+    start: Date;
+    end: Date;
+    bgcolor: string;
+    user: User;
+}
+
+const events: CalendarEvent[] = [{
     title: 'Nose que poner',
     notes: 'Comprar algo',
     start: new Date(),
@@ -23,9 +37,11 @@ const events = [{
 
 export const CalendarPage = () => {
 
-    const [currentView, setCurrentView] = useState<View>('month');
+    const [currentView, setCurrentView] = useState<View>(()=>{
+        return (localStorage.getItem('lastView') as View) || 'month'
+    });
 
-    const eventStyleGetter = (event, start, end, isSelected) =>{
+    const eventStyleGetter: EventPropGetter<CalendarEvent> = (event, start, end, isSelected) =>{
 
         const style = {
             backgroundColor: '#347CF7',
@@ -39,12 +55,12 @@ export const CalendarPage = () => {
         }
     }
 
-    const onDoubleClick = (event) =>{
+    const onDoubleClick = (event:CalendarEvent):void =>{
         console.log({doubleClick: event});
         
     }
 
-    const onSelect = (event) =>{
+    const onSelect = (event:CalendarEvent):void =>{
         console.log({click: event});
     }
 
@@ -76,6 +92,8 @@ export const CalendarPage = () => {
                 view={currentView}
                 views={['month', 'week', 'day', 'agenda']}
             />
+
+            <CalendarModal/>
         </>
     );
 };
