@@ -1,13 +1,16 @@
 import { Calendar, type EventPropGetter, type View } from "react-big-calendar";
 import 'react-big-calendar/lib/css/react-big-calendar.css'
 
-import { addHours } from "date-fns";
 import { Navbar } from "../components/Navbar";
 import { localizer} from "../../helpers/calendarLocalizer";
 import { getMessagesES } from "../../helpers/getMessages";
 import { CalendarEvent } from "../components/CalendarEvent";
 import { useState } from "react";
 import { CalendarModal } from "../components/CalendarModal";
+import { useUiStore } from "../../hooks/useUiStore";
+import { useCalendarStore } from "../../hooks/useCalendarStore";
+import { FabAddNew } from "../components/FabAddNew";
+import { FabDelete } from "../components/FabDelete";
 
 interface User {
     _id: string;
@@ -23,19 +26,10 @@ interface CalendarEvent {
     user: User;
 }
 
-const events: CalendarEvent[] = [{
-    title: 'Nose que poner',
-    notes: 'Comprar algo',
-    start: new Date(),
-    end: addHours(new Date(), 2),
-    bgcolor: '#fafafa',
-    user: {
-        _id: '123',
-        name: 'Diego'
-    }
-}]
-
 export const CalendarPage = () => {
+
+    const {openDateModal} = useUiStore();
+    const {events, setActiveEvent} = useCalendarStore();
 
     const [currentView, setCurrentView] = useState<View>(()=>{
         return (localStorage.getItem('lastView') as View) || 'month'
@@ -56,12 +50,11 @@ export const CalendarPage = () => {
     }
 
     const onDoubleClick = (event:CalendarEvent):void =>{
-        console.log({doubleClick: event});
-        
+        openDateModal();
     }
 
     const onSelect = (event:CalendarEvent):void =>{
-        console.log({click: event});
+        setActiveEvent(event)
     }
 
     const onViewChanged = (event: View) => {
@@ -92,8 +85,9 @@ export const CalendarPage = () => {
                 view={currentView}
                 views={['month', 'week', 'day', 'agenda']}
             />
-
             <CalendarModal/>
+            <FabAddNew/>
+            <FabDelete/>
         </>
     );
 };

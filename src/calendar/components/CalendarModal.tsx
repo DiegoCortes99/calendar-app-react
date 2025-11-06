@@ -1,15 +1,17 @@
-import { useMemo, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import Modal from 'react-modal';
-import DatePicker, {registerLocale} from "react-datepicker";
+import DatePicker, { registerLocale } from "react-datepicker";
 
 import Swal from 'sweetalert2'
 import 'sweetalert2/dist/sweetalert2.min.css'
 
 import "react-datepicker/dist/react-datepicker.css";
-import { addHours, differenceInSeconds, milliseconds } from 'date-fns';
-import {es} from 'date-fns/locale/es';
+import { addHours, differenceInSeconds } from 'date-fns';
+import { es } from 'date-fns/locale/es';
+import { useUiStore } from '../../hooks/useUiStore';
+import { useCalendarStore } from '../../hooks/useCalendarStore';
 
-registerLocale('es',es)
+registerLocale('es', es)
 
 interface FormValues {
     title: string;
@@ -36,67 +38,79 @@ Modal.setAppElement('#root');
 
 export const CalendarModal = () => {
 
-    const [openModal, setOpenModal] = useState<boolean>(true)
+    const {activeEvent, startSavingEvent} = useCalendarStore();
+
+    const { isDateModalOpend, closeDateModal } = useUiStore()
+
     const [formSubmitted, setFormSubmitted] = useState<boolean>(false)
 
     const [formValues, setFormValues] = useState<FormValues>({
-        title:'Diego',
+        title: 'Diego',
         notes: 'Cortes',
         start: new Date(),
-        end: addHours(new Date(),2)
+        end: addHours(new Date(), 2)
     });
-    
-    const titleClass = useMemo(() => {
-        if(!formSubmitted)return '';
 
-        return ( formValues.title.length > 0 )
-        ? ''
-        : 'is-invalid'
+    const titleClass = useMemo(() => {
+        if (!formSubmitted) return '';
+
+        return (formValues.title.length > 0)
+            ? ''
+            : 'is-invalid'
 
     }, [formValues.title, formSubmitted])
 
-    const onInputChanged = ({target}:ChangeEvent<HTMLInputElement | HTMLTextAreaElement>):void =>{
+    useEffect(() => {
+        if(activeEvent !== null){
+            setFormValues({...activeEvent});
+        }
+    }, [activeEvent])
+
+
+    const onInputChanged = ({ target }: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>): void => {
         setFormValues({
             ...formValues,
             [target.name]: target.value
         })
     }
 
-    const onDateChanged = (event:DateChangeEvent, changing:DateField) =>{
+    const onDateChanged = (event: DateChangeEvent, changing: DateField) => {
         setFormValues({
             ...formValues,
-            [changing]:event
+            [changing]: event
         })
     }
 
     const closeModal = () => {
-        console.log('Cerrando Modal');
-        setOpenModal(false)
+        closeDateModal();
     }
 
 
-    const onSubmit = (event:React.FormEvent<HTMLFormElement>)=>{
+    const onSubmit = async(event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setFormSubmitted(true);
 
-        const difference = differenceInSeconds( formValues.end, formValues.start )
+        const difference = differenceInSeconds(formValues.end, formValues.start)
 
         console.log(difference);
-        
-        if( isNaN(difference) || difference <=0 ) {
+
+        if (isNaN(difference) || difference <= 0) {
             Swal.fire('Fechas incorrectas', 'Revisar las fechas ingresadas', 'error');
             return;
         }
 
-        if( formValues.title.length <= 0 ) return;
+        if (formValues.title.length <= 0) return;
         console.log(formValues);
-        
+
+        await startSavingEvent(formValues);
+        closeDateModal();
+        setFormSubmitted(false);
     }
 
     return (
         <>
             <Modal
-                isOpen={openModal}
+                isOpen={isDateModalOpend}
                 onRequestClose={closeModal}
                 style={customStyles}
                 className="modal"
